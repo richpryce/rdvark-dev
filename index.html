@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>rdvark.dev</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      background: #0e0e0e;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Georgia', serif;
+      overflow: hidden;
+      cursor: default;
+      user-select: none;
+    }
+
+    .hero {
+      text-align: center;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .hero h1 {
+      font-size: clamp(3rem, 10vw, 7rem);
+      color: #f5f0e8;
+      letter-spacing: -0.02em;
+      font-weight: 700;
+    }
+
+    .hero h1 span {
+      color: #c97d3a;
+    }
+
+    .hero p {
+      margin-top: 1rem;
+      color: #888;
+      font-size: clamp(0.9rem, 2vw, 1.2rem);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    /* ── Aardvark SVG ── */
+    #aardvark {
+      position: fixed;
+      bottom: 60px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 180px;
+      cursor: pointer;
+      transition: none;
+      filter: drop-shadow(0 8px 24px rgba(0,0,0,0.6));
+    }
+
+    #aardvark:hover .body-fill {
+      fill: #c97d3a;
+    }
+
+    /* idle bob */
+    @keyframes bob {
+      0%, 100% { transform: translateX(-50%) translateY(0); }
+      50%       { transform: translateX(-50%) translateY(-6px); }
+    }
+
+    /* scuttle — fly off screen in a random direction, set via JS */
+    @keyframes scuttle-right {
+      0%   { transform: translateX(-50%) rotate(0deg); opacity: 1; }
+      100% { transform: translateX(120vw) rotate(20deg); opacity: 0; }
+    }
+    @keyframes scuttle-left {
+      0%   { transform: translateX(-50%) rotate(0deg); opacity: 1; }
+      100% { transform: translateX(-120vw) rotate(-20deg); opacity: 0; }
+    }
+    @keyframes scuttle-up {
+      0%   { transform: translateX(-50%) translateY(0) rotate(0deg); opacity: 1; }
+      100% { transform: translateX(-30vw) translateY(-120vh) rotate(-30deg); opacity: 0; }
+    }
+
+    #aardvark.bobbing {
+      animation: bob 2.4s ease-in-out infinite;
+    }
+
+    #aardvark.scuttling-right {
+      animation: scuttle-right 0.55s cubic-bezier(0.4, 0, 1, 1) forwards !important;
+    }
+    #aardvark.scuttling-left {
+      animation: scuttle-left 0.55s cubic-bezier(0.4, 0, 1, 1) forwards !important;
+    }
+    #aardvark.scuttling-up {
+      animation: scuttle-up 0.55s cubic-bezier(0.4, 0, 1, 1) forwards !important;
+    }
+
+    /* return animation */
+    @keyframes sneak-in {
+      0%   { transform: translateX(110vw) translateY(20px); opacity: 0; }
+      60%  { opacity: 1; }
+      100% { transform: translateX(-50%) translateY(0); opacity: 1; }
+    }
+
+    #aardvark.sneaking-in {
+      animation: sneak-in 1.1s cubic-bezier(0.2, 0.8, 0.4, 1) forwards;
+    }
+
+    /* little paw bounce legs */
+    @keyframes legs {
+      0%, 100% { transform: rotate(0deg); }
+      25%       { transform: rotate(8deg); }
+      75%       { transform: rotate(-8deg); }
+    }
+
+    #aardvark.bobbing .legs-group {
+      animation: legs 0.4s ease-in-out infinite;
+      transform-origin: 50% 90%;
+    }
+
+    /* hint text */
+    .hint {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      color: #444;
+      font-size: 0.75rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      pointer-events: none;
+      transition: opacity 0.5s;
+    }
+
+    .hint.hidden { opacity: 0; }
+  </style>
+</head>
+<body>
+
+  <div class="hero">
+    <h1>r<span>d</span>vark<span>.</span>dev</h1>
+    <p>something is burrowing its way here</p>
+  </div>
+
+  <!-- Aardvark SVG — hand-crafted, no external deps -->
+  <svg id="aardvark" viewBox="0 0 200 140" xmlns="http://www.w3.org/2000/svg"
+       role="img" aria-label="An aardvark. Click me!">
+
+    <!-- tail -->
+    <path d="M160 90 Q185 75 178 58" stroke="#b5611e" stroke-width="6"
+          stroke-linecap="round" fill="none"/>
+
+    <!-- body -->
+    <ellipse class="body-fill" cx="105" cy="90" rx="55" ry="34"
+             fill="#d4854a" transition="fill 0.2s"/>
+
+    <!-- head -->
+    <ellipse cx="52" cy="82" rx="30" ry="25" fill="#d4854a"/>
+
+    <!-- snout -->
+    <path d="M22 85 Q5 86 4 92 Q3 98 15 97 Q22 96 28 90"
+          fill="#c97d3a" stroke="#b5611e" stroke-width="1"/>
+
+    <!-- nostril -->
+    <circle cx="7" cy="93" r="2.5" fill="#7a3a10"/>
+
+    <!-- ear left -->
+    <path d="M62 60 Q68 38 76 34 Q80 32 78 44 Q76 52 70 60"
+          fill="#c97d3a" stroke="#b5611e" stroke-width="1.5"/>
+    <!-- ear inner -->
+    <path d="M66 58 Q70 44 74 40 Q75 42 73 52 Q71 58 67 60"
+          fill="#e8a87c"/>
+
+    <!-- eye -->
+    <circle cx="46" cy="75" r="5" fill="#1a0d00"/>
+    <circle cx="44.5" cy="73.5" r="1.5" fill="white"/>
+
+    <!-- legs group (animatable) -->
+    <g class="legs-group">
+      <rect x="72"  y="118" width="10" height="18" rx="5" fill="#c97d3a"/>
+      <rect x="90"  y="120" width="10" height="16" rx="5" fill="#c97d3a"/>
+      <rect x="118" y="118" width="10" height="18" rx="5" fill="#c97d3a"/>
+      <rect x="136" y="120" width="10" height="16" rx="5" fill="#c97d3a"/>
+    </g>
+
+    <!-- belly lighter patch -->
+    <ellipse cx="100" cy="96" rx="35" ry="18" fill="#e8a87c" opacity="0.5"/>
+
+  </svg>
+
+  <div class="hint" id="hint">click the aardvark</div>
+
+  <script>
+    const dv = document.getElementById('aardvark');
+    const hint = document.getElementById('hint');
+    const directions = ['scuttling-right', 'scuttling-left', 'scuttling-up'];
+    let scuttleCount = 0;
+    let locked = false;
+
+    // Start bobbing after a moment
+    setTimeout(() => dv.classList.add('bobbing'), 600);
+
+    dv.addEventListener('click', () => {
+      if (locked) return;
+      locked = true;
+      hint.classList.add('hidden');
+
+      // pick random escape direction
+      const dir = directions[Math.floor(Math.random() * directions.length)];
+      scuttleCount++;
+
+      dv.classList.remove('bobbing', 'sneaking-in');
+      void dv.offsetWidth; // reflow
+      dv.classList.add(dir);
+
+      // After scuttle, sneak back in from the other side
+      setTimeout(() => {
+        dv.classList.remove(dir);
+        void dv.offsetWidth;
+        dv.classList.add('sneaking-in');
+
+        setTimeout(() => {
+          dv.classList.remove('sneaking-in');
+          dv.classList.add('bobbing');
+          locked = false;
+        }, 1200);
+
+      }, 700);
+    });
+  </script>
+
+</body>
+</html>
