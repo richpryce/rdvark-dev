@@ -170,10 +170,13 @@
     <p>something is burrowing its way here</p>
   </div>
 
-  <div class="tunnel" data-x="16" data-bottom="54" style="--x: 16vw; --bottom: 54px;"></div>
-  <div class="tunnel" data-x="38" data-bottom="76" style="--x: 38vw; --bottom: 76px;"></div>
-  <div class="tunnel" data-x="63" data-bottom="58" style="--x: 63vw; --bottom: 58px;"></div>
-  <div class="tunnel" data-x="84" data-bottom="84" style="--x: 84vw; --bottom: 84px;"></div>
+  <div class="tunnel"></div>
+  <div class="tunnel"></div>
+  <div class="tunnel"></div>
+  <div class="tunnel"></div>
+  <div class="tunnel"></div>
+  <div class="tunnel"></div>
+  <div class="tunnel"></div>
 
   <!-- Aardvark SVG — hand-crafted, no external deps -->
   <svg id="aardvark" viewBox="0 0 200 140" xmlns="http://www.w3.org/2000/svg"
@@ -229,8 +232,9 @@
 
     let tunnels = [];
     let x = window.innerWidth * 0.5;
-    let y = 60;
-    let direction = Math.random() > 0.5 ? 1 : -1;
+    let walkingY = 64;
+    let y = walkingY;
+    let direction = randomDirection();
     let lastFrame = performance.now();
     let phase = 'strolling';
     let phaseStart = lastFrame;
@@ -239,11 +243,56 @@
     let cooldownUntil = 0;
     let scale = 1;
 
+    function randomDirection() {
+      return Math.random() > 0.5 ? 1 : -1;
+    }
+
+    function facingScaleX() {
+      // The SVG is drawn facing left by default. Mirror it only when walking right,
+      // so it always moves snout-first instead of moonwalking backwards.
+      return direction === 1 ? -1 : 1;
+    }
+
+    function randomBetween(min, max) {
+      return min + Math.random() * (max - min);
+    }
+
+    function placeTunnelsRandomly() {
+      const marginX = Math.min(130, Math.max(72, window.innerWidth * 0.08));
+      const marginBottom = 54;
+      const maxBottom = Math.max(marginBottom + 80, window.innerHeight - 170);
+      const placed = [];
+
+      tunnelEls.forEach((el) => {
+        let point;
+        for (let attempt = 0; attempt < 60; attempt += 1) {
+          point = {
+            x: randomBetween(marginX, window.innerWidth - marginX),
+            bottom: randomBetween(marginBottom, maxBottom),
+          };
+
+          const tooClose = placed.some((other) => {
+            const dx = other.x - point.x;
+            const dy = other.bottom - point.bottom;
+            return Math.hypot(dx, dy) < 150;
+          });
+
+          if (!tooClose) break;
+        }
+
+        placed.push(point);
+        el.dataset.x = point.x.toFixed(1);
+        el.dataset.bottom = point.bottom.toFixed(1);
+        el.style.setProperty('--x', `${point.x}px`);
+        el.style.setProperty('--bottom', `${point.bottom}px`);
+      });
+    }
+
     function measureTunnels() {
       tunnels = tunnelEls.map((el, index) => ({
         el,
         index,
-        x: (Number(el.dataset.x) / 100) * window.innerWidth,
+        x: Number(el.dataset.x),
         bottom: Number(el.dataset.bottom),
       }));
     }
@@ -280,7 +329,7 @@
     }
 
     function updateAardvark() {
-      dv.style.transform = `translate3d(${x - dv.clientWidth / 2}px, ${-y}px, 0) scaleX(${direction}) scale(${scale})`;
+      dv.style.transform = `translate3d(${x - dv.clientWidth / 2}px, ${-y}px, 0) scaleX(${facingScaleX()}) scale(${scale})`;
     }
 
     function tick(now) {
@@ -291,7 +340,7 @@
       if (phase === 'strolling') {
         const speed = 70;
         x += direction * speed * dt;
-        y = 64 + Math.sin(now / 230) * 6;
+        y = walkingY + Math.sin(now / 230) * 6;
         scale = 1;
         dv.classList.add('strolling');
 
@@ -326,7 +375,7 @@
         phaseStart = now;
         x = activeTunnel.x;
         y = activeTunnel.bottom - 40;
-        direction = Math.random() > 0.5 ? 1 : -1;
+        direction = randomDirection();
         scale = 0.28;
         dv.classList.remove('hidden-underground');
         dv.classList.add('emerging');
@@ -335,8 +384,10 @@
       else if (phase === 'emerging') {
         const progress = Math.min(elapsed / 520, 1);
         scale = 0.28 + progress * 0.72;
-        y = activeTunnel.bottom - 40 + progress * (64 - (activeTunnel.bottom - 40));
+        const emergeTargetY = activeTunnel.bottom + 8;
+        y = activeTunnel.bottom - 40 + progress * (emergeTargetY - (activeTunnel.bottom - 40));
         if (progress === 1) {
+          walkingY = emergeTargetY;
           phase = 'strolling';
           phaseStart = now;
           cooldownUntil = now + 1500;
@@ -359,10 +410,13 @@
     });
 
     window.addEventListener('resize', () => {
+      placeTunnelsRandomly();
       measureTunnels();
       x = Math.min(Math.max(x, -80), window.innerWidth + 80);
+      walkingY = Math.min(walkingY, window.innerHeight - 110);
     });
 
+    placeTunnelsRandomly();
     measureTunnels();
     setTimeout(() => dv.classList.add('strolling'), 250);
     requestAnimationFrame(tick);
