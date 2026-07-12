@@ -25,8 +25,9 @@
 
     .hero {
       text-align: center;
-      z-index: 1;
+      z-index: 6;
       pointer-events: none;
+      position: relative;
     }
 
     .hero h1 {
@@ -46,6 +47,22 @@
       font-size: clamp(0.9rem, 2vw, 1.2rem);
       letter-spacing: 0.08em;
       text-transform: uppercase;
+    }
+
+    .contact {
+      display: inline-block;
+      margin-top: 1.4rem;
+      color: #c97d3a;
+      font-size: clamp(0.95rem, 2vw, 1.25rem);
+      letter-spacing: 0.04em;
+      text-decoration: none;
+      pointer-events: auto;
+      transition: color 0.2s ease, text-shadow 0.2s ease;
+    }
+
+    .contact:hover {
+      color: #f5b56d;
+      text-shadow: 0 0 18px rgba(201, 125, 58, 0.42);
     }
 
     /* ── Burrow tunnels ── */
@@ -168,6 +185,7 @@
   <div class="hero">
     <h1>r<span>d</span>vark<span>.</span>dev</h1>
     <p>something is burrowing its way here</p>
+    <a class="contact" href="mailto:richard.pryce@guardian.co.uk">richard.pryce@guardian.co.uk</a>
   </div>
 
   <div class="tunnel"></div>
@@ -228,6 +246,7 @@
   <script>
     const dv = document.getElementById('aardvark');
     const hint = document.getElementById('hint');
+    const hero = document.querySelector('.hero');
     const tunnelEls = [...document.querySelectorAll('.tunnel')];
 
     let tunnels = [];
@@ -257,11 +276,37 @@
       return min + Math.random() * (max - min);
     }
 
+    function heroSafeRect() {
+      const rect = hero.getBoundingClientRect();
+      return {
+        left: rect.left - 150,
+        right: rect.right + 150,
+        top: rect.top - 115,
+        bottom: rect.bottom + 115,
+      };
+    }
+
+    function overlapsHeroSafeZone(point, safe) {
+      const screenY = window.innerHeight - point.bottom;
+      return (
+        point.x > safe.left &&
+        point.x < safe.right &&
+        screenY > safe.top &&
+        screenY < safe.bottom
+      );
+    }
+
+    function walkingLineWouldCoverHero(point, safe) {
+      const screenY = window.innerHeight - (point.bottom + 8);
+      return screenY > safe.top && screenY < safe.bottom;
+    }
+
     function placeTunnelsRandomly() {
       const marginX = Math.min(130, Math.max(72, window.innerWidth * 0.08));
       const marginBottom = 54;
       const maxBottom = Math.max(marginBottom + 80, window.innerHeight - 170);
       const placed = [];
+      const safe = heroSafeRect();
 
       tunnelEls.forEach((el) => {
         let point;
@@ -276,8 +321,9 @@
             const dy = other.bottom - point.bottom;
             return Math.hypot(dx, dy) < 150;
           });
+          const unsafe = overlapsHeroSafeZone(point, safe) || walkingLineWouldCoverHero(point, safe);
 
-          if (!tooClose) break;
+          if (!tooClose && !unsafe) break;
         }
 
         placed.push(point);
